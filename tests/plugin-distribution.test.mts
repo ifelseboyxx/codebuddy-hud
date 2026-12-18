@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 
+import { runBuild } from '../scripts/build.mts';
 import {
   checkExecutableModes,
   compareDistTrees,
@@ -146,6 +147,27 @@ void describe('dist:check tree and executable mode verification', () => {
     const undeclaredErrors = verifyDistDeclarations(brokenDist);
     assert.ok(undeclaredErrors.some((e) => e.includes('UndeclaredMissingType')));
   });
+});
+
+void describe('build staging', () => {
+  // `verify` runs `validate` while `build` runs; a staging dir beside dist/ sits inside the tree validate walks.
+  void it(
+    'writes nothing beside outDir',
+    { skip: process.platform === 'win32' || process.getuid?.() === 0 },
+    async () => {
+      const parent = tracker.makeTempDir('codebuddy-hud-build-');
+      const outDir = path.join(parent, 'dist');
+      mkdirSync(outDir);
+      chmodSync(parent, 0o555);
+      try {
+        const files = await runBuild({ rootDir: REPO_ROOT, outDir, logLevel: 'silent' });
+        assert.deepEqual(readdirSync(outDir).sort(), files);
+        assert.deepEqual(readdirSync(parent), ['dist']);
+      } finally {
+        chmodSync(parent, 0o755);
+      }
+    },
+  );
 });
 
 void describe('offline CodeBuddy plugin package hygiene validator', () => {

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { chmodSync, copyFileSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,13 +23,9 @@ export interface BuildOptions {
 export async function runBuild(options: BuildOptions = {}): Promise<string[]> {
   const rootDir = path.resolve(options.rootDir ?? DEFAULT_ROOT_DIR);
   const outDir = path.resolve(options.outDir ?? path.join(rootDir, 'dist'));
-  const stagingParent = path.dirname(outDir);
-  const stagingDir = path.join(
-    stagingParent,
-    `.codebuddy-hud-staging-${process.pid}-${Date.now()}-${randomBytes(6).toString('hex')}`,
-  );
-
-  mkdirSync(stagingDir, { recursive: true });
+  // Staging beside outDir put a short-lived dir inside the tree `validate` walks while `verify` runs both at once.
+  // A tmpdir on another volume falls back to the per-file copy below.
+  const stagingDir = mkdtempSync(path.join(os.tmpdir(), 'codebuddy-hud-staging-'));
   try {
     const entries = Object.entries(STANDALONE_ENTRY_INPUTS);
     await Promise.all(
