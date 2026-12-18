@@ -32,12 +32,12 @@ CodeBuddy Code 跑一轮任务时，你想知道上下文还剩多少、当前�
 ```text
 [GLM-5.4 ✦ xhigh] │ codebuddy-hud git:(main ↑1) 6f +503 -149 │ ◷ 47m │ Agents 1/2 │ Team hud-port 2/3 │ [cmp:1] │ Credits 12.4 │ 118.4 token/s · TTFT 1.6s · Cache 94%
 Context ███░░░░░░░ 34% (68k/200k) │ Quota: 76% left (3h15m)
-◐ Tools (33): Bash │ ◐ MCPs (2) │ ◐ Agents (1/2) │ ▸ Todos 2/4 │ ✓ Skills (2)
+◐ Tools (33): Bash, Read ×14, Edit ×6 +4 │ ◐ MCPs (2): context7, github │ ◐ Agents (1/2): Explore, general-purpose │ ▸ Todos 2/4 │ ✓ Skills (2): tdd ×2, codebase-design
 ```
 
 - **身份行（`identity`）**：模型与思考强度图标（`◔ minimal|low` / `◑ medium` / `◕ high` / `✦ xhigh|max`）、目录与不加锁的 Git 状态（分支、合并冲突 `=N`、远端 `↑N↓N`、去重改动文件数 `Nf` 及含安全上限未跟踪文本文件的 `+N -M` 增删行数，低于 100 列时降级为 `git:(branch) Nf`）、时长、子代理、团队与压缩徽标、会话 Credits、性能胶囊（最近一次请求的解码 `token/s`、`TTFT` 与 `Cache%`；缓存命中率异常下跌时 `Cache%` 变红并带 `!`，同时出现 `[! Cache -Npp]` 徽标）。行宽不够时先丢弃低优先级片段。
 - **用量行（`usage`）**：按占用着色的上下文条（`已用/容量`；当 CodeBuddy Code 上报的 `used_percentage` 高出整窗占比超过 1pp 时标注 `compact (已用/容量)`，窄终端下随容量一并隐藏），以及当前会话模型的剩余配额与重置倒计时。空值沿用最近一次有效配额，模型不匹配时隐藏。
-- **活动行（单行汇总 `activity`，或用 `tools`、`skills`、`mcps`、`agents`、`todos` 之一替换它）**：运行中（`◐`）、已完成（`✓`）与失败（`✗`）的条目，按终端宽度排布，溢出显示 `+N more`。后台子代理以 `&` 标记。
+- **活动行（单行汇总 `activity`，或用 `tools`、`skills`、`mcps`、`agents`、`todos` 之一替换它）**：运行中（`◐`）、已完成（`✓`）与失败（`✗`）的条目，按终端宽度排布，溢出显示 `+N more`。宽度足够时汇总行列出工具、MCP 服务、子代理与技能的名称；行宽不够时先把工具清单收回为计数，技能名称最后收回。后台子代理以 `&` 标记。
 
 ### 预设
 

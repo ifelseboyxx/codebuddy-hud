@@ -17,6 +17,8 @@ const MAX_TOOL_ITEMS = 10;
 const MAX_NAME_ITEMS = 8;
 const MAX_TODO_LEN = 60;
 const MAX_AGENT_DESC_LEN = 28;
+const MAX_CHIP_NAMES = 3;
+const MAX_CHIP_NAME_LEN = 24;
 
 const RUNNING = `${MINT}◐${RESET}`;
 const DONE = `${BRAND}✓${RESET}`;
@@ -129,55 +131,102 @@ export function buildTodosLine(activity: TranscriptActivity | null, budget: numb
 }
 
 interface SummaryChip {
-  readonly text: string;
+  /** Chip with the names of what ran, shown when the row has room. */
+  readonly detail: string;
+  /** Count-only fallback the chip collapses to on a narrow row. */
+  readonly compact: string;
   readonly weight: number;
+  /** Higher keeps its names longer when the row overflows. */
+  readonly keep: number;
 }
 
-/** One-row summary for `full`: chips ordered by attention (running, failed, then the rest). */
+/** The tool histogram says least about the session (the running tool survives it); skills say most. */
+const KEEP_NAMES = { tools: 0, agents: 1, mcps: 2, skills: 3, todos: 4 } as const;
+
+function counted(name: string, count: number): string {
+  const label = truncateText(name, MAX_CHIP_NAME_LEN);
+  return count > 1 ? `${label} ${MUTED}×${count}${RESET}` : label;
+}
+
+function withNames(head: string, names: readonly string[]): string {
+  if (names.length === 0) return head;
+  const hidden = names.length - MAX_CHIP_NAMES;
+  const more = hidden > 0 ? ` ${MUTED}+${hidden}${RESET}` : '';
+  return `${head}${MUTED}:${RESET} ${names.slice(0, MAX_CHIP_NAMES).join(', ')}${more}`;
+}
+
+function toolsChip(activity: TranscriptActivity): SummaryChip | null {
+  const toolCalls = activity.completed.reduce((sum, t) => sum + t.count, 0) + activity.running.length;
+  if (toolCalls === 0) return null;
+  const running = activity.running[0];
+  const errors = activity.completed.reduce((sum, t) => sum + t.errors, 0);
+  const glyph = running ? RUNNING : errors > 0 ? FAILED : DONE;
+  const partial = !running && errors > 0 && errors < toolCalls ? `, ${errors} failed` : '';
+  const head = `${glyph} Tools ${MUTED}(${toolCalls}${partial})${RESET}`;
+  const runningNames = activity.running.map((t) => `${MINT}${truncateText(t.name, MAX_CHIP_NAME_LEN)}${RESET}`);
+  return {
+    detail: withNames(head, [...runningNames, ...activity.completed.map((t) => counted(t.name, t.count))]),
+    compact: withNames(head, runningNames.slice(0, 1)),
+    weight: running ? 3 : errors > 0 ? 2 : 0,
+    keep: KEEP_NAMES.tools,
+  };
+}
+
+function namedChip(head: string, names: readonly string[], weight: number, keep: number): SummaryChip {
+  return { detail: withNames(head, names), compact: head, weight, keep };
+}
+
+/**
+ * One-row summary for `full`: chips ordered by attention (running, failed, then the rest).
+ * The host shows at most three rows, so this row carries the names too. On overflow, chips fall back
+ * to counts in `KEEP_NAMES` order, so the tool histogram goes before the skill names.
+ */
 export function buildActivitySummaryLine(input: HudRenderInput, budget: number): string {
   const activity = input.activity;
   if (!activity) return '';
   const chips: SummaryChip[] = [];
-  const toolCalls = activity.completed.reduce((sum, t) => sum + t.count, 0) + activity.running.length;
-  if (toolCalls > 0) {
-    const running = activity.running[0];
-    const errors = activity.completed.reduce((sum, t) => sum + t.errors, 0);
-    const glyph = running ? RUNNING : errors > 0 ? FAILED : DONE;
-    const partial = !running && errors > 0 && errors < toolCalls ? `, ${errors} failed` : '';
-    const label = running ? `${MUTED}:${RESET} ${MINT}${running.name}${RESET}` : '';
-    chips.push({
-      text: `${glyph} Tools ${MUTED}(${toolCalls}${partial})${RESET}${label}`,
-      weight: running ? 3 : errors > 0 ? 2 : 0,
-    });
-  }
+  const tools = toolsChip(activity);
+  if (tools) chips.push(tools);
   if (activity.mcps.length > 0) {
     const run = activity.mcps.some((m) => m.running > 0);
     const err = activity.mcps.some((m) => m.lastError);
     const glyph = run ? RUNNING : err ? FAILED : DONE;
-    chips.push({ text: `${glyph} MCPs ${MUTED}(${activity.mcps.length})${RESET}`, weight: run ? 3 : err ? 2 : 0 });
+    const head = `${glyph} MCPs ${MUTED}(${activity.mcps.length})${RESET}`;
+    const names = activity.mcps.map((m) => truncateText(m.name, MAX_CHIP_NAME_LEN));
+    chips.push(namedChip(head, names, run ? 3 : err ? 2 : 0, KEEP_NAMES.mcps));
   }
   if (activity.agents.length > 0) {
     const running = activity.agents.filter((a) => a.status === 'running').length;
     const err = activity.agents.some((a) => a.status === 'error');
     const glyph = running > 0 ? RUNNING : err ? FAILED : DONE;
-    chips.push({
-      text: `${glyph} Agents ${MUTED}(${running}/${activity.agents.length})${RESET}`,
-      weight: running > 0 ? 3 : err ? 2 : 0,
-    });
+    const head = `${glyph} Agents ${MUTED}(${running}/${activity.agents.length})${RESET}`;
+    const names = orderAgents(activity.agents).map((a) => truncateText(a.type, MAX_CHIP_NAME_LEN));
+    chips.push(namedChip(head, names, running > 0 ? 3 : err ? 2 : 0, KEEP_NAMES.agents));
   }
-  if (activity.skills.length > 0)
-    chips.push({ text: `${DONE} Skills ${MUTED}(${activity.skills.length})${RESET}`, weight: 0 });
+  if (activity.skills.length > 0) {
+    const head = `${DONE} Skills ${MUTED}(${activity.skills.length})${RESET}`;
+    chips.push(
+      namedChip(
+        head,
+        activity.skills.map((s) => counted(s.name, s.count)),
+        0,
+        KEEP_NAMES.skills,
+      ),
+    );
+  }
   const todos = activity.todos;
   if (todos.length > 0) {
     const done = todos.filter((t) => t.status === 'completed').length;
     const glyph = done === todos.length ? DONE : IN_PROGRESS;
-    chips.push({ text: `${glyph} Todos ${MUTED}${done}/${todos.length}${RESET}`, weight: done < todos.length ? 1 : 0 });
+    const text = `${glyph} Todos ${MUTED}${done}/${todos.length}${RESET}`;
+    chips.push({ detail: text, compact: text, weight: done < todos.length ? 1 : 0, keep: KEEP_NAMES.todos });
   }
   const ordered = chips.map((c, i) => ({ ...c, i })).sort((a, b) => b.weight - a.weight || a.i - b.i);
-  return packLine(
-    '',
-    SEP,
-    ordered.map((c) => plainItem(c.text)),
-    budget,
-  );
+  const texts = ordered.map((c) => c.detail);
+  const collapseOrder = ordered.map((c, i) => ({ i, keep: c.keep })).sort((a, b) => a.keep - b.keep || b.i - a.i);
+  for (const { i } of collapseOrder) {
+    if (visibleLen(texts.join(SEP)) <= budget) break;
+    texts[i] = ordered[i]?.compact ?? '';
+  }
+  return packLine('', SEP, texts.map(plainItem), budget);
 }

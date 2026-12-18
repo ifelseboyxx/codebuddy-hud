@@ -78,9 +78,9 @@ void describe('formatHud', () => {
   }
 
   for (const [errors, summary, detail] of [
-    [0, '✓ Tools (2)', '✓ Bash ×2'],
-    [1, '✗ Tools (2, 1 failed)', '✗ Bash ×2 (1 failed)'],
-    [2, '✗ Tools (2)', '✗ Bash ×2'],
+    [0, '✓ Tools (2): Bash ×2', '✓ Bash ×2'],
+    [1, '✗ Tools (2, 1 failed): Bash ×2', '✗ Bash ×2 (1 failed)'],
+    [2, '✗ Tools (2): Bash ×2', '✗ Bash ×2'],
   ] as const) {
     void it(`reports a failure count of ${errors} for two calls in the summary and tools line`, () => {
       const fixture = previewFixture(NOW);
@@ -129,7 +129,21 @@ void describe('formatHud', () => {
     assert.match(lines[0] ?? '', /│ Agents 1\/2 │ Team hud-port 2\/3 │ \[cmp:1\] │ Credits 12\.4 │/);
     assert.match(lines[0] ?? '', /118\.4 token\/s · TTFT 1\.6s · Cache 94%$/);
     assert.equal(lines[1], 'Context ███░░░░░░░ 34% (68k/200k) │ Quota: 76% left (3h15m)');
-    assert.equal(lines[2], '◐ Tools (33): Bash │ ◐ MCPs (2) │ ◐ Agents (1/2) │ ▸ Todos 2/4 │ ✓ Skills (2)');
+    assert.equal(
+      lines[2],
+      '◐ Tools (33): Bash, Read ×14, Edit ×6 +4 │ ◐ MCPs (2): context7, github │ ◐ Agents (1/2): Explore, general-purpose │ ▸ Todos 2/4 │ ✓ Skills (2): tdd ×2, codebase-design',
+    );
+  });
+
+  void it('names what ran in the summary row, dropping the tool histogram before skill names', () => {
+    assert.equal(
+      render('full', 120, 'none')[2],
+      '◐ Tools (33): Bash │ ◐ MCPs (2) │ ◐ Agents (1/2) │ ▸ Todos 2/4 │ ✓ Skills (2): tdd ×2, codebase-design',
+    );
+    assert.equal(
+      render('full', 80, 'none')[2],
+      '◐ Tools (33): Bash │ ◐ MCPs (2) │ ◐ Agents (1/2) │ ▸ Todos 2/4 │ ✓ Skills (2)',
+    );
   });
 
   void it('renders a single-module activity row flush left', () => {

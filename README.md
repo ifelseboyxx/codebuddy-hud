@@ -32,12 +32,12 @@ While CodeBuddy Code works through a turn, you want to see how full the context 
 ```text
 [GLM-5.4 ✦ xhigh] │ codebuddy-hud git:(main ↑1) 6f +503 -149 │ ◷ 47m │ Agents 1/2 │ Team hud-port 2/3 │ [cmp:1] │ Credits 12.4 │ 118.4 token/s · TTFT 1.6s · Cache 94%
 Context ███░░░░░░░ 34% (68k/200k) │ Quota: 76% left (3h15m)
-◐ Tools (33): Bash │ ◐ MCPs (2) │ ◐ Agents (1/2) │ ▸ Todos 2/4 │ ✓ Skills (2)
+◐ Tools (33): Bash, Read ×14, Edit ×6 +4 │ ◐ MCPs (2): context7, github │ ◐ Agents (1/2): Explore, general-purpose │ ▸ Todos 2/4 │ ✓ Skills (2): tdd ×2, codebase-design
 ```
 
 - **Identity (`identity`)**: model with effort glyph (`◔ minimal|low` / `◑ medium` / `◕ high` / `✦ xhigh|max`), folder and non-locking Git status (branch, conflict count `=N` when present, upstream `↑N↓N`, deduplicated changed file count `Nf`, and `+N -M` line counts including bounded untracked text files; degrades to `git:(branch) Nf` below 100 columns), duration, agent, team and compaction badges, session credits, and a perf capsule (latest-request decode `token/s`, `TTFT` and `Cache%`; an anomalous cache drop turns `Cache%` red with `!` and adds a `[! Cache -Npp]` badge). Lower-priority segments drop first when the row would overflow.
 - **Usage (`usage`)**: color-coded context bar (`used/size`, or `compact (used/size)` when CodeBuddy Code's `used_percentage` exceeds the full-window ratio by more than 1pp; drops with capacity on narrow panes) and the remaining quota of the session's model with its reset countdown. The HUD keeps the last valid quota report across empty updates and hides it on a model mismatch.
-- **Activity (`activity` summary, or one of `tools`, `skills`, `mcps`, `agents`, `todos` in its place)**: running (`◐`), completed (`✓`) and failed (`✗`) items, packed to the terminal width with `+N more`. Background agents are marked `&`.
+- **Activity (`activity` summary, or one of `tools`, `skills`, `mcps`, `agents`, `todos` in its place)**: running (`◐`), completed (`✓`) and failed (`✗`) items, packed to the terminal width with `+N more`. The summary names the tools, MCP servers, agents and skills when the row has room; on a narrow row the tool list falls back to a count first and the skill names last. Background agents are marked `&`.
 
 ### Presets
 
