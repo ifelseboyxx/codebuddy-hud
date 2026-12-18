@@ -32,7 +32,6 @@
     "dist",
     ".codebuddy-plugin/plugin.json",
     ".codebuddy-plugin/marketplace.json",
-    "mcp.json",
     "assets",
     "skills",
     "CHANGELOG.md",

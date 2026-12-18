@@ -25,7 +25,6 @@ const PLUGIN_ROOT_FILES: readonly string[] = [
   'pnpm-workspace.yaml',
   '.codebuddy-plugin/plugin.json',
   '.codebuddy-plugin/marketplace.json',
-  'mcp.json',
   'skills/hud/SKILL.md',
   '.github/actions/codebuddy-plugin-validate/action.yml',
 ];
@@ -184,6 +183,9 @@ void describe('offline CodeBuddy plugin package hygiene validator', () => {
       version: '9.9.9',
       hooks: './hooks.json',
       keywords: ['Status Line'],
+      mcpServers: {
+        'codebuddy-hud': { command: 'node', args: ['./dist/mcp.mjs'], env: { CODEBUDDY_API_KEY: 'x' } },
+      },
     });
     const market = readFixtureJson(root, '.codebuddy-plugin/marketplace.json');
     const [entry] = market.plugins as Array<Record<string, unknown>>;
@@ -191,9 +193,7 @@ void describe('offline CodeBuddy plugin package hygiene validator', () => {
       ...market,
       plugins: [{ ...entry, source: '../elsewhere', version: '0.1.0' }],
     });
-    writeJson(path.join(root, 'mcp.json'), {
-      mcpServers: { 'codebuddy-hud': { command: 'node', args: ['./dist/mcp.mjs'], env: { CODEBUDDY_API_KEY: 'x' } } },
-    });
+    writeJson(path.join(root, '.mcp.json'), { mcpServers: {} });
     const pkg = readFixtureJson(root, 'package.json');
     writeJson(path.join(root, 'package.json'), { ...pkg, dependencies: { chalk: '^5.0.0' } });
     mkdirSync(path.join(root, 'commands'));
@@ -207,6 +207,7 @@ void describe('offline CodeBuddy plugin package hygiene validator', () => {
       ['marketplace version', /omit plugin version/],
       ['mcp entry', /must run exactly `node \$\{CODEBUDDY_PLUGIN_ROOT\}\/dist\/mcp\.mjs`/],
       ['mcp env', /must not set 'env'/],
+      ['project-scope mcp file', /\.mcp\.json: loads as a project-scope MCP server/],
       ['runtime deps', /dependencies must be empty/],
       ['component dirs', /commands\/: unexpected plugin component directory/],
     ];

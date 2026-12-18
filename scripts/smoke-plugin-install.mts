@@ -13,6 +13,7 @@ const PLUGIN_ID = 'terminal-hud@codebuddy-hud';
 const STEP_TIMEOUT_MS = 120_000;
 const INSTALLED_FILES: readonly string[] = ['dist/hud.mjs', 'dist/cli.mjs', 'dist/mcp.mjs', 'skills/hud/SKILL.md'];
 const MCP_SERVER_KEY = 'codebuddy-hud';
+const PLUGIN_MANIFEST = '.codebuddy-plugin/plugin.json';
 const PLUGIN_ROOT_VAR = '${CODEBUDDY_PLUGIN_ROOT}';
 
 function runStep(command: string, args: readonly string[], env: NodeJS.ProcessEnv, input?: string): string {
@@ -38,13 +39,13 @@ function listPlugins(listOutput: string): Record<string, unknown>[] {
   return parsed;
 }
 
-/** The installed `mcp.json` server entry with the host's plugin-root variable expanded, as the host would spawn it. */
+/** The installed manifest's MCP server entry with the host's plugin-root variable expanded, as the host would spawn it. */
 function installedMcpCommand(root: string): { command: string; args: string[] } {
-  const parsed: unknown = JSON.parse(readFileSync(path.join(root, 'mcp.json'), 'utf8'));
+  const parsed: unknown = JSON.parse(readFileSync(path.join(root, PLUGIN_MANIFEST), 'utf8'));
   const servers = isRecord(parsed) && isRecord(parsed.mcpServers) ? parsed.mcpServers : {};
   const server = servers[MCP_SERVER_KEY];
   if (!isRecord(server) || typeof server.command !== 'string' || !Array.isArray(server.args)) {
-    throw new Error(`installed mcp.json does not register the ${MCP_SERVER_KEY} MCP server`);
+    throw new Error(`installed ${PLUGIN_MANIFEST} does not register the ${MCP_SERVER_KEY} MCP server`);
   }
   const args = server.args.map((arg: unknown) => String(arg).replaceAll(PLUGIN_ROOT_VAR, root));
   return { command: server.command === 'node' ? process.execPath : server.command, args };
