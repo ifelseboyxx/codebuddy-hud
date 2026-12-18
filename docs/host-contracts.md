@@ -12,7 +12,7 @@ Verified against CodeBuddy Code `2.191.3` (macOS arm64) by reading the shipped b
 
 - **Configuration**: `settings.json` → `"statusLine": { "type": "command", "command": "'<node>' '<plugin root>/dist/hud.mjs'" }`, or `"\"<node>\" \"<plugin root>\\dist\\hud.mjs\""` on Windows, where the host's statusline doc names `cmd.exe` as the default shell and single quotes are literal (**unverified** on a live Windows host). Plugin manifests have no `statusLine` field, so `wire` writes it. User scope is `~/.codebuddy/settings.json`; project (`.codebuddy/settings.json`) and local (`.codebuddy/settings.local.json`) scopes in the working directory take precedence. `wire` only touches user scope, and `status` reports a project or local `statusLine` as an override.
 - **Invocation**: spawned with `shell: true` in the working directory, stdin is one pretty-printed JSON object, 5 s timeout, stdout capped at 10 KiB. `~/` and `./` command prefixes are expanded by the host.
-- **Triggers**: debounced 300 ms after session change, each turn result, permission-mode change, settings change, cost change, or runtime model change. There is no timer: an idle session is not re-rendered.
+- **Triggers**: debounced 300 ms after session change, each turn result, permission-mode change, settings change, cost change, or runtime model change. There is no timer: an idle session is not re-rendered, and neither is a running turn, however long. Live probes in both tool modes rendered only at session start and at the turn result, and a real 18-minute `ptc` turn kept the status line from its start until it ended.
 - **Output**: `stdout.trim().split('\n').flatMap(line => line.trim() || []).slice(0, 3)`. So:
   - **At most 3 rows** are shown; the rest are dropped silently.
   - **Every row is trimmed**: leading indentation is lost, and blank rows are removed.
@@ -46,6 +46,8 @@ Verified against CodeBuddy Code `2.191.3` (macOS arm64) by reading the shipped b
 **Absent compared with the claude-hud host contract**: `rate_limits` (no 5h/7d windows) and `effort`.
 
 `current_usage` is normalized by the host from the latest request's `rawUsage` (bundle): `input_tokens` excludes cache reads and creation, and `cache_read_input_tokens` takes the first of `cache_read_input_tokens`, `cacheReadInputTokens`, `inputTokensDetails`, `prompt_tokens_details.cached_tokens` and `prompt_cache_hit_tokens`. So `input + creation + read` is the context fill, as with claude-hud.
+
+`cost.*` and the `context_window` usage fields are refreshed at each turn result. A render inside a turn (observed once, trigger unknown) carries the values from the turn's start: in a session's first turn, `used_percentage: null`, `total_input_tokens: 0` and the `total_duration_ms` of the first render.
 
 ## Effort
 
