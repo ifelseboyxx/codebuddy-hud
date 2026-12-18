@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v0.1.2] - 2026-12-18
+
+### Added
+
+- The `activity` summary row of the default `full` preset names what ran, not only how many: `✓ Skills (1): poteto-mode`, `✓ Tools (29): Bash ×14, Read ×9, Skill +1`, plus MCP servers and agent types, up to three names per chip. On a narrow row chips fall back to counts, the tool list first and the skill names last, so narrow panes render as before. Run `/terminal-hud:hud setup` again after upgrading. ([#5](https://github.com/ifelseboyxx/codebuddy-hud/pull/5))
+
+### Fixed
+
+- `pnpm build` stages its output outside the repository tree. ([77032f2](https://github.com/ifelseboyxx/codebuddy-hud/commit/77032f2b9c31decc4667806f38225e9b0f76146a))
+
 ## [v0.1.1] - 2026-12-18
 
 ### Fixed
@@ -27,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Counts each main-thread request once, even across incremental scans. Task results update todos only for matching calls. Quotas use the full model ID, and display names retain whole graphemes. Narrow rows reserve space for overflow counts and mixed tool results show failures.
 - Hardened against bad local state: `unwire` refuses a symlinked Hud Home instead of deleting through it, a transcript cache that does not parse is discarded and rescanned, relative `XDG_*` paths are ignored, invisible Unicode format characters are stripped from model-written text and error rows, and the status line exits after its stdin timeout even when the host keeps the pipe open.
 
-[Unreleased]: https://github.com/ifelseboyxx/codebuddy-hud/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ifelseboyxx/codebuddy-hud/compare/v0.1.2...HEAD
+[v0.1.2]: https://github.com/ifelseboyxx/codebuddy-hud/compare/v0.1.1...v0.1.2
 [v0.1.1]: https://github.com/ifelseboyxx/codebuddy-hud/compare/v0.1.0...v0.1.1
 [v0.1.0]: https://github.com/ifelseboyxx/codebuddy-hud/releases/tag/v0.1.0
