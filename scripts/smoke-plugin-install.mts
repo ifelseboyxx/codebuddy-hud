@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +55,35 @@ function readIfExists(file: string): string {
 
 function listIfExists(dir: string): string {
   return existsSync(dir) ? readdirSync(dir).join(', ') || '(empty)' : '(missing)';
+}
+
+function lockDirs(host: string): string {
+  const out: string[] = [];
+  for (const dir of [host, os.tmpdir()]) {
+    for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+      if (!name.endsWith('.lock')) continue;
+      const full = path.join(dir, name);
+      const age = Date.now() - statSync(full).mtimeMs;
+      const meta = path.join(full, 'lock.json');
+      out.push(`${full} age=${Math.round(age)}ms ${existsSync(meta) ? readFileSync(meta, 'utf8') : ''}`);
+    }
+  }
+  return out.join('\n') || '(none)';
+}
+
+function hostLogLines(host: string): string {
+  const logs = path.join(host, 'logs');
+  if (!existsSync(logs)) return '(no logs)';
+  const lines: string[] = [];
+  for (const day of readdirSync(logs)) {
+    for (const file of readdirSync(path.join(logs, day))) {
+      for (const line of readFileSync(path.join(logs, day, file), 'utf8').split('\n')) {
+        if (/lock|migrat|uninstall|Failed to|settings file/i.test(line) && !/ENOENT/.test(line))
+          lines.push(`${file}: ${line.slice(0, 400)}`);
+      }
+    }
+  }
+  return lines.join('\n') || '(none)';
 }
 
 /** The installed manifest's MCP server entry with the host's plugin-root variable expanded, as the host would spawn it. */
@@ -122,6 +160,8 @@ export function smokePluginInstall(): void {
           `plugins/installed_plugins.json:\n${readIfExists(path.join(host, 'plugins', 'installed_plugins.json'))}`,
           `settings.json:\n${readIfExists(settingsFile)}`,
           `plugin cache versions: ${listIfExists(path.join(host, 'plugins', 'cache', 'codebuddy-hud', 'terminal-hud'))}`,
+          `lock dirs:\n${lockDirs(host)}`,
+          `host log (lock-related):\n${hostLogLines(host)}`,
         ].join('\n\n'),
       );
     }
@@ -132,7 +172,7 @@ export function smokePluginInstall(): void {
 
 if (isMainEntry(import.meta.url)) {
   try {
-    smokePluginInstall();
+    for (let i = 0; i < 6; i += 1) smokePluginInstall();
     process.stdout.write(
       '[OK] smoke:plugin installed, rendered, queried MCP, restored settings and uninstalled in isolation\n',
     );
