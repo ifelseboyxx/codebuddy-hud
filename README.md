@@ -152,7 +152,7 @@ git (no optional locks)─┘
 | Context | stdin `context_window` (transcript `rawUsage.prompt_tokens` of the last main-thread request as fallback) | exact; infers `compact` when an in-range `used_percentage` exceeds `current_usage / context_window_size` by more than 1pp |
 | Model quota | latest valid transcript `rawUsage.quota` | empty updates keep the last report, a model mismatch hides it, and the HUD assumes 100% remaining after reset |
 | Credits | transcript `rawUsage.credit` per main-thread request plus `credit-usage` entries for subagent stages | sum of what the transcript records; stdin `cost.total_cost_usd` is always 0 on CodeBuddy Code |
-| Duration | stdin `cost.total_duration_ms` | host-reported |
+| Duration | stdin `cost.total_duration_ms` | host-reported as of the last turn result |
 | `token/s` | transcript `rawUsage.model_calls[]`: output tokens over the time after the first token, from the last successful call | latest main-thread request; hidden below 200 ms or 16 tokens |
 | `TTFT` | transcript `rawUsage.model_calls[].time_to_first_token_ms` | host-measured, latest main-thread request |
 | `Cache%` | stdin `current_usage` (transcript cached over prompt tokens as fallback) | latest request |
@@ -160,6 +160,8 @@ git (no optional locks)─┘
 | Effort | `reasoningEffort` in CodeBuddy Code `settings.json` | the last saved value; a per-process `--effort` or an in-session change is not visible |
 | Team | stdin `team` | host-reported active and total members |
 | Tools, skills, MCPs, agents, todos | transcript `function_call` / `function_call_result` (cli tool mode) and `ptc-execution` (ptc tool mode, the `REPL` container hidden), `Agent`, `TaskCreate` / `TaskUpdate` / `TodoWrite`, `Skill` and slash-skill prompts, `mcp__` tools including deferred calls | exact for what the transcript records |
+
+CodeBuddy Code does not re-render the status line while a turn runs, so a long turn shows the state from its start until the turn ends. Meanwhile `codebuddy-hud preview --live` and `hud_status` re-read the transcript and Git, but context and duration still come from the frame's stdin when it carries them.
 
 The transcript scan is incremental: parser state and byte offset are cached per transcript, only complete new lines are read on each update, and a replaced file triggers a rescan. Transcripts outside the CodeBuddy config directory are ignored. Model-written text (tool targets, descriptions, todos) is stripped of terminal escape sequences and bidi controls before rendering. See [docs/architecture.md](docs/architecture.md) and [docs/host-contracts.md](docs/host-contracts.md).
 
