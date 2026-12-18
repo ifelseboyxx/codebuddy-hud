@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +24,10 @@ const INSTALLED_FILES: readonly string[] = ['dist/hud.mjs', 'dist/cli.mjs', 'dis
 const MCP_SERVER_KEY = 'codebuddy-hud';
 const PLUGIN_MANIFEST = '.codebuddy-plugin/plugin.json';
 const PLUGIN_ROOT_VAR = '${CODEBUDDY_PLUGIN_ROOT}';
+// CodeBuddy Code 2.191.3 guards user settings.json with this proper-lockfile directory and treats it as stale after 10 s.
+const HOST_SETTINGS_LOCK = '.settings.json.workbuddy.lock';
+const HOST_LOCK_STALE_MS = 10_000;
+const LOCK_POLL_MS = 200;
 
 function runStep(command: string, args: readonly string[], env: NodeJS.ProcessEnv, input?: string): string {
   const res = spawnSync(command, args, {
@@ -37,6 +50,30 @@ function listPlugins(listOutput: string): Record<string, unknown>[] {
   const parsed: unknown = JSON.parse(listOutput.slice(listOutput.indexOf('[')));
   if (!Array.isArray(parsed) || !parsed.every(isRecord)) throw new Error('Expected a plugin list');
   return parsed;
+}
+
+/** Age of the host's settings lock in ms, or null when no lock is held. */
+function settingsLockAge(host: string): number | null {
+  try {
+    return Date.now() - statSync(path.join(host, HOST_SETTINGS_LOCK)).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A host CLI process can exit without removing the settings lock. The host waits only 2 s for it,
+ * so `plugin uninstall` run back-to-back fails with "Lock file is already being held" until the lock
+ * turns stale. Wait for the host's own stale rule instead of racing it.
+ */
+function waitForHostSettingsLock(host: string): void {
+  const deadline = Date.now() + HOST_LOCK_STALE_MS + 2 * LOCK_POLL_MS;
+  const tick = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    const age = settingsLockAge(host);
+    if (age === null || age > HOST_LOCK_STALE_MS || Date.now() >= deadline) return;
+    Atomics.wait(tick, 0, 0, LOCK_POLL_MS);
+  }
 }
 
 // CI once saw the plugin listed right after a successful uninstall and could not be reproduced; keep the host state.
@@ -111,6 +148,7 @@ export function smokePluginInstall(): void {
     runStep(process.execPath, [cli, 'unwire'], env);
     const restored: unknown = JSON.parse(readFileSync(settingsFile, 'utf8'));
     if (!isDeepStrictEqual(restored, original)) throw new Error('unwire did not restore the original settings');
+    waitForHostSettingsLock(host);
     const uninstallOut = runStep('codebuddy', ['plugin', 'uninstall', PLUGIN_ID], env);
     const listAfter = runStep('codebuddy', ['plugin', 'list', '--json'], env);
     if (listPlugins(listAfter).some((item) => item.id === PLUGIN_ID)) {
@@ -122,6 +160,7 @@ export function smokePluginInstall(): void {
           `plugins/installed_plugins.json:\n${readIfExists(path.join(host, 'plugins', 'installed_plugins.json'))}`,
           `settings.json:\n${readIfExists(settingsFile)}`,
           `plugin cache versions: ${listIfExists(path.join(host, 'plugins', 'cache', 'codebuddy-hud', 'terminal-hud'))}`,
+          `${HOST_SETTINGS_LOCK} age: ${settingsLockAge(host) ?? '(none)'}`,
         ].join('\n\n'),
       );
     }
