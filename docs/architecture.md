@@ -10,7 +10,7 @@ This document maps the runtime entry points, module layering, data flow and pers
 | :--- | :--- | :--- |
 | `src/hud-entry.ts` | `dist/hud.mjs` | CodeBuddy Code `statusLine` command. Reads the stdin JSON, stores the project's Frame, collects transcript and Git data, and prints ANSI lines on every render. |
 | `src/cli-entry.ts` | `dist/cli.mjs` | `wire`, `unwire [--purge]`, `status`, `preview [--all] [--live] [--width N]`, `configure`. |
-| `src/mcp-entry.ts` | `dist/mcp.mjs` | stdio MCP server registered by the plugin's `mcp.json`. It exposes the read-only `hud_status` tool. |
+| `src/mcp-entry.ts` | `dist/mcp.mjs` | stdio MCP server registered by `mcpServers` in `.codebuddy-plugin/plugin.json`. It exposes the read-only `hud_status` tool. |
 | `src/index.ts` | `dist/index.mjs` + `dist/index.d.mts` | Programmatic API: config schema, `parseStdin`, `formatHud`. |
 
 ## Layering
@@ -81,7 +81,7 @@ When the user removes `statusLine` manually, `unwire` reports `restore-pending` 
 | :--- | :--- |
 | Layer DAG, purity, cycles, unused exports, duplicate helpers | `scripts/validate-architecture.ts` |
 | Network, credential, keychain, settings-writer and SQLite fences | `scripts/lib/codebuddy-security-fence.ts` |
-| Plugin manifest, marketplace, `mcp.json`, supply-chain policy | `scripts/validate-package-hygiene.mts` |
+| Plugin manifest and its `mcpServers`, marketplace, no root `mcp.json` / `.mcp.json`, supply-chain policy | `scripts/validate-package-hygiene.mts` |
 | Official plugin schema | `pnpm validate:plugin` (`codebuddy plugin validate` per manifest, warnings fail except the accepted marketplace `version` warning) |
 | Tracked `dist/` freshness, declarations, modes | `scripts/dist-check.mts` |
 | MCP protocol | `src/mcp/__tests__/`, `tests/mcp-stdio-contract.test.ts` |

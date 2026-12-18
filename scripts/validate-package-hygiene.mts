@@ -9,7 +9,9 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const MIN_RELEASE_AGE_MINUTES = 1440;
 const PLUGIN_JSON = '.codebuddy-plugin/plugin.json';
 const MARKETPLACE_JSON = '.codebuddy-plugin/marketplace.json';
-const MCP_JSON = 'mcp.json';
+// CodeBuddy Code loads either file at a project root as a project-scope server, so a contributor opening this
+// repo would get a server whose `${CODEBUDDY_PLUGIN_ROOT}` never resolves. The manifest declares it instead.
+const PROJECT_MCP_FILES: readonly string[] = ['mcp.json', '.mcp.json'];
 const PLUGIN_VALIDATE_ACTION = '.github/actions/codebuddy-plugin-validate/action.yml';
 const CODEBUDDY_CLI_PACKAGE = '@tencent-ai/codebuddy-code';
 // The CLI is the oracle for `validate:plugin` and `smoke:plugin`; a floating version silently changes what CI checks.
@@ -28,10 +30,11 @@ const ALLOWED_PLUGIN_KEYS: ReadonlySet<string> = new Set([
   'repository',
   'license',
   'keywords',
+  'mcpServers',
 ]);
 // Plugin components load from their default locations; anything else at the root is not shipped by CodeBuddy Code.
 const FORBIDDEN_PLUGIN_ROOT_ENTRIES: readonly string[] = ['commands', 'agents', 'hooks', 'output-styles'];
-const REQUIRED_PACKAGE_FILES: readonly string[] = ['dist', PLUGIN_JSON, MARKETPLACE_JSON, MCP_JSON, 'skills'];
+const REQUIRED_PACKAGE_FILES: readonly string[] = ['dist', PLUGIN_JSON, MARKETPLACE_JSON, 'skills'];
 
 function readManifestJson(rootDir: string, rel: string, errors: string[]): Record<string, unknown> | null {
   const abs = path.join(rootDir, rel);
@@ -116,6 +119,7 @@ function validatePluginJson(rootDir: string, pkgVersion: string | null, errors: 
     }
   }
   if (plugin.name !== PLUGIN_NAME) errors.push(`${PLUGIN_JSON}: name must be '${PLUGIN_NAME}' (PKG-02)`);
+  validatePluginMcpServers(rootDir, plugin, errors);
   if (pkgVersion !== null && plugin.version !== pkgVersion) {
     errors.push(`${PLUGIN_JSON}: version '${String(plugin.version)}' must match package.json '${pkgVersion}' (PKG-02)`);
   }
@@ -148,23 +152,26 @@ function validateMarketplaceJson(rootDir: string, errors: string[]): void {
   }
 }
 
-function validateMcpJson(rootDir: string, errors: string[]): void {
-  const mcp = readManifestJson(rootDir, MCP_JSON, errors);
-  if (!mcp) return;
-  const servers = isRecord(mcp.mcpServers) ? mcp.mcpServers : null;
+function validatePluginMcpServers(rootDir: string, plugin: Record<string, unknown>, errors: string[]): void {
+  for (const rel of PROJECT_MCP_FILES) {
+    if (existsSync(path.join(rootDir, rel))) {
+      errors.push(`${rel}: loads as a project-scope MCP server; declare it in ${PLUGIN_JSON} mcpServers (PKG-03)`);
+    }
+  }
+  const servers = isRecord(plugin.mcpServers) ? plugin.mcpServers : null;
   const names = servers === null ? [] : Object.keys(servers);
   const server = servers?.[PACKAGE_NAME];
   if (names.length !== 1 || !isRecord(server)) {
-    errors.push(`${MCP_JSON}: must declare exactly one '${PACKAGE_NAME}' server (PKG-03)`);
+    errors.push(`${PLUGIN_JSON}: mcpServers must declare exactly one '${PACKAGE_NAME}' server (PKG-03)`);
     return;
   }
   const args = Array.isArray(server.args) ? server.args : [];
   if (server.command !== 'node' || args.length !== 1 || args[0] !== MCP_ENTRY_ARG) {
-    errors.push(`${MCP_JSON}: server must run exactly \`node ${MCP_ENTRY_ARG}\` (PKG-03)`);
+    errors.push(`${PLUGIN_JSON}: server must run exactly \`node ${MCP_ENTRY_ARG}\` (PKG-03)`);
   }
   // The server reads no credentials, so it needs no environment beyond what CodeBuddy Code passes.
   for (const key of ['env', 'headers', 'url', 'type']) {
-    if (key in server) errors.push(`${MCP_JSON}: server must not set '${key}' (PKG-03)`);
+    if (key in server) errors.push(`${PLUGIN_JSON}: server must not set '${key}' (PKG-03)`);
   }
 }
 
@@ -200,7 +207,6 @@ export function validatePackageHygiene(rootDir: string = DEFAULT_ROOT): string[]
   const pkgVersion = validatePackageJson(rootDir, errors);
   validatePluginJson(rootDir, pkgVersion, errors);
   validateMarketplaceJson(rootDir, errors);
-  validateMcpJson(rootDir, errors);
   validateSkillsLayout(rootDir, errors);
   validateWorkspaceSupplyChain(rootDir, errors);
   validateCodebuddyCliPin(rootDir, errors);

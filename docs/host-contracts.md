@@ -102,16 +102,16 @@ The host sums Credits the same way (bundle): `credit-usage` entries by stage, pl
 
 ## Plugin Packaging
 
-- `.codebuddy-plugin/plugin.json`: metadata only. CodeBuddy also accepts `.claude-plugin/` and `.workbuddy-plugin/`; this repo uses `.codebuddy-plugin/` only.
+- `.codebuddy-plugin/plugin.json`: metadata plus the inline `mcpServers` entry. CodeBuddy also accepts `.claude-plugin/` and `.workbuddy-plugin/`; this repo uses `.codebuddy-plugin/` only.
 - `.codebuddy-plugin/marketplace.json`: single-plugin marketplace with `source: "./"`. Installed with `codebuddy plugin marketplace add ifelseboyxx/codebuddy-hud` and `codebuddy plugin install terminal-hud@codebuddy-hud`. A local `marketplace add ./` copies the whole directory into the plugin cache.
 - `codebuddy plugin validate <path>`: given the plugin directory it validates only `marketplace.json`, so each manifest is passed by path. It exits 0 even on failure; on success it prints a summary, then a JSON report `{path, valid, type, warnings?}`; on failure it prints `Validation failed` and no JSON. The marketplace entry without `version` draws the warning `plugins[0].version: Plugin version is recommended`, which `validate:plugin` accepts because `plugin.json` is the single version source.
 - `codebuddy plugin list --json`: `[{id, version, scope, enabled, installPath}]`. `codebuddy mcp list` does not list plugin MCP servers.
 - Install path is versioned: `<config>/plugins/cache/codebuddy-hud/terminal-hud/<version>/`, so `wire` must run again after `codebuddy plugin update`.
 - `skills/hud/SKILL.md`: invoked as `/terminal-hud:hud`.
 
-## MCP Server (`mcp.json`)
+## MCP Server (`plugin.json` `mcpServers`)
 
-- `{"mcpServers":{"codebuddy-hud":{"command":"node","args":["${CODEBUDDY_PLUGIN_ROOT}/dist/mcp.mjs"]}}}`. `mcp.json` wins over `.mcp.json`; the two are not merged.
+- `"mcpServers": {"codebuddy-hud": {"command": "node", "args": ["${CODEBUDDY_PLUGIN_ROOT}/dist/mcp.mjs"]}}` inside `.codebuddy-plugin/plugin.json`. The plugin loader merges a root `mcp.json` / `.mcp.json` with the manifest's `mcpServers`, but the repo root is also the plugin root and CodeBuddy loads either file there as a project-scope server for anyone who opens the repo. That server never gets `CODEBUDDY_PLUGIN_ROOT`, fails to connect, and `codebuddy mcp` commands rewrite the file. The repo therefore ships no root MCP file (verified on CodeBuddy Code 2.191.3).
 - Spawned with cwd = project dir and env `CODEBUDDY_PLUGIN_ROOT`, `CODEBUDDY_PLUGIN_DATA`, `CODEBUDDY_PROJECT_DIR` (plus `CLAUDE_*` aliases, which the HUD ignores).
 - The model sees the tool as `mcp__plugin_terminal_hud_codebuddy_hud__hud_status`.
 - stdio, newline-delimited JSON-RPC 2.0, protocol `2025-06-18`; `hud_status` accepts only an optional integer `width` from 40 to 240.

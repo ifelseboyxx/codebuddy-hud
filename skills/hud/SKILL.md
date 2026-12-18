@@ -13,7 +13,7 @@ Resolve `<PLUGIN_ROOT>` strictly relative to this `SKILL.md` (two directories up
 
 - CLI: `node "<PLUGIN_ROOT>/dist/cli.mjs"` (a source checkout without `dist/` uses `node "<PLUGIN_ROOT>/src/cli-entry.ts"`)
 - Status line entry: `<PLUGIN_ROOT>/dist/hud.mjs`
-- MCP server: `<PLUGIN_ROOT>/dist/mcp.mjs` (registered by the plugin's `mcp.json`; its tool is `hud_status`)
+- MCP server: `<PLUGIN_ROOT>/dist/mcp.mjs` (registered by `mcpServers` in the plugin manifest; its tool is `hud_status`)
 
 ## 1. Default `/terminal-hud:hud` and `/terminal-hud:hud check` (Read-Only First)
 
