@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v0.1.1] - 2026-12-18
+
+### Fixed
+
+- Opening this repository in CodeBuddy Code no longer registers a project-scope `codebuddy-hud` MCP server that fails to connect. The plugin now declares its MCP server under `mcpServers` in `.codebuddy-plugin/plugin.json`, and the root `mcp.json` is removed. Installed plugins keep the same `hud_status` tool; run `/terminal-hud:hud setup` again after upgrading.
+- `.codebuddy/settings.local.json`, written when CodeBuddy Code trusts the folder, is ignored by Git.
+
 ## [v0.1.0] - 2026-12-18
 
 ### Highlights
@@ -20,5 +27,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Counts each main-thread request once, even across incremental scans. Task results update todos only for matching calls. Quotas use the full model ID, and display names retain whole graphemes. Narrow rows reserve space for overflow counts and mixed tool results show failures.
 - Hardened against bad local state: `unwire` refuses a symlinked Hud Home instead of deleting through it, a transcript cache that does not parse is discarded and rescanned, relative `XDG_*` paths are ignored, invisible Unicode format characters are stripped from model-written text and error rows, and the status line exits after its stdin timeout even when the host keeps the pipe open.
 
-[Unreleased]: https://github.com/ifelseboyxx/codebuddy-hud/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ifelseboyxx/codebuddy-hud/compare/v0.1.1...HEAD
+[v0.1.1]: https://github.com/ifelseboyxx/codebuddy-hud/compare/v0.1.0...v0.1.1
 [v0.1.0]: https://github.com/ifelseboyxx/codebuddy-hud/releases/tag/v0.1.0

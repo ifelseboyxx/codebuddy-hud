@@ -1,5 +1,5 @@
 export const NODE_RANGE_LABEL: string = '^22.20.0 || >=24.0.0';
-export const CODEBUDDY_HUD_VERSION: string = '0.1.0';
+export const CODEBUDDY_HUD_VERSION: string = '0.1.1';
 
 const NODE_LTS_MAJOR = 22;
 const NODE_LTS_MIN_MINOR = 20;
