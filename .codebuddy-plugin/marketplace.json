@@ -1,0 +1,18 @@
+{
+  "name": "codebuddy-hud",
+  "owner": {
+    "name": "ifelseboyxx",
+    "url": "https://github.com/ifelseboyxx"
+  },
+  "metadata": {
+    "description": "Live terminal HUD statusline for CodeBuddy Code."
+  },
+  "plugins": [
+    {
+      "name": "terminal-hud",
+      "source": "./",
+      "description": "Zero-credential live terminal HUD statusline, skill, and read-only MCP status tool for CodeBuddy Code.",
+      "category": "development"
+    }
+  ]
+}

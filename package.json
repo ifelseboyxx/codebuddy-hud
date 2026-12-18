@@ -1,0 +1,93 @@
+{
+  "name": "codebuddy-hud",
+  "version": "0.1.0",
+  "description": "Zero-credential live terminal HUD statusline, skill, and read-only MCP status tool for CodeBuddy Code.",
+  "keywords": [
+    "cli",
+    "codebuddy",
+    "codebuddy-code",
+    "hud",
+    "mcp",
+    "plugin",
+    "statusline"
+  ],
+  "homepage": "https://github.com/ifelseboyxx/codebuddy-hud#readme",
+  "bugs": {
+    "url": "https://github.com/ifelseboyxx/codebuddy-hud/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "ifelseboyxx",
+    "url": "https://github.com/ifelseboyxx"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ifelseboyxx/codebuddy-hud.git"
+  },
+  "bin": {
+    "codebuddy-hud": "./dist/cli.mjs",
+    "codebuddy-hud-mcp": "./dist/mcp.mjs"
+  },
+  "files": [
+    "dist",
+    ".codebuddy-plugin/plugin.json",
+    ".codebuddy-plugin/marketplace.json",
+    "mcp.json",
+    "assets",
+    "skills",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "check:env": "node scripts/check-env.mts",
+    "prepare": "husky",
+    "build": "node scripts/build.mts",
+    "dev": "node scripts/dev.mts",
+    "lint": "oxlint --type-aware --deny-warnings src scripts tests vite.config.ts .commitlintrc.cjs",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import ./scripts/lib/isolate-git-env.mts --test \"src/**/__tests__/*.test.{ts,mts}\" \"tests/**/*.test.{ts,mts}\"",
+    "validate": "node scripts/validate-all.mts",
+    "validate:plugin": "node scripts/validate-plugin-cli.mts",
+    "smoke:plugin": "node scripts/smoke-plugin-install.mts",
+    "dist:check": "node scripts/dist-check.mts",
+    "check:fast": "pnpm lint && pnpm format:check && pnpm validate",
+    "verify": "node scripts/verify.mts",
+    "verify:fix": "pnpm format && pnpm verify",
+    "preview:svg": "node scripts/render-preview-svg.mts",
+    "release": "node scripts/release.mts",
+    "cz": "czg"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@types/node": "^22.20.1",
+    "czg": "^1.14.0",
+    "github-markdown-css": "^5.9.0",
+    "husky": "^9.1.7",
+    "marked": "^18.3.0",
+    "oxc-minify": "^0.159.0",
+    "oxc-parser": "^0.159.0",
+    "oxc-resolver": "^11.24.2",
+    "oxc-transform": "^0.159.0",
+    "oxfmt": "^0.79.0",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2008",
+    "rolldown": "^1.3.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": "^22.20.0 || >=24.0.0"
+  },
+  "packageManager": "pnpm@11.1.1"
+}

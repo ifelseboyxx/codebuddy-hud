@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "codebuddy-hud": {
+      "command": "node",
+      "args": ["${CODEBUDDY_PLUGIN_ROOT}/dist/mcp.mjs"]
+    }
+  }
+}

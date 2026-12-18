@@ -1,0 +1,26 @@
+name: Install CodeBuddy Code, validate, and smoke-test the plugin
+description: Install the official CodeBuddy Code CLI with retry, validate the plugin and marketplace manifests (warnings fail), then install the plugin into an isolated config dir and exercise it.
+runs:
+  using: composite
+  steps:
+    - name: Install CodeBuddy Code (with retry)
+      shell: bash
+      run: |
+        set -euo pipefail
+        for attempt in 1 2 3; do
+          if npm install --global --ignore-scripts @tencent-ai/codebuddy-code@2.191.3; then
+            break
+          fi
+          if [ "$attempt" -eq 3 ]; then
+            echo "Failed to install CodeBuddy Code after 3 attempts" >&2
+            exit 1
+          fi
+          sleep $((attempt * 5))
+        done
+        codebuddy --version
+    - name: Validate plugin manifest, skill, MCP config, and marketplace
+      shell: bash
+      run: pnpm validate:plugin
+    - name: Smoke-test isolated plugin install, wire, status line, and MCP tool
+      shell: bash
+      run: pnpm smoke:plugin

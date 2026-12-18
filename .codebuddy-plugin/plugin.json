@@ -1,0 +1,13 @@
+{
+  "name": "terminal-hud",
+  "version": "0.1.0",
+  "description": "Zero-credential live terminal HUD statusline, skill, and read-only MCP status tool for CodeBuddy Code.",
+  "author": {
+    "name": "ifelseboyxx",
+    "url": "https://github.com/ifelseboyxx"
+  },
+  "homepage": "https://github.com/ifelseboyxx/codebuddy-hud#readme",
+  "repository": "https://github.com/ifelseboyxx/codebuddy-hud",
+  "license": "MIT",
+  "keywords": ["codebuddy-code", "hud", "mcp", "statusline", "telemetry"]
+}
