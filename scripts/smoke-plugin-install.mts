@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +37,15 @@ function listPlugins(listOutput: string): Record<string, unknown>[] {
   const parsed: unknown = JSON.parse(listOutput.slice(listOutput.indexOf('[')));
   if (!Array.isArray(parsed) || !parsed.every(isRecord)) throw new Error('Expected a plugin list');
   return parsed;
+}
+
+// CI once saw the plugin listed right after a successful uninstall and could not be reproduced; keep the host state.
+function readIfExists(file: string): string {
+  return existsSync(file) ? readFileSync(file, 'utf8').trim() : '(missing)';
+}
+
+function listIfExists(dir: string): string {
+  return existsSync(dir) ? readdirSync(dir).join(', ') || '(empty)' : '(missing)';
 }
 
 /** The installed manifest's MCP server entry with the host's plugin-root variable expanded, as the host would spawn it. */
@@ -102,8 +111,20 @@ export function smokePluginInstall(): void {
     runStep(process.execPath, [cli, 'unwire'], env);
     const restored: unknown = JSON.parse(readFileSync(settingsFile, 'utf8'));
     if (!isDeepStrictEqual(restored, original)) throw new Error('unwire did not restore the original settings');
-    runStep('codebuddy', ['plugin', 'uninstall', PLUGIN_ID], env);
-    if (installed()) throw new Error(`${PLUGIN_ID} is still listed after uninstall`);
+    const uninstallOut = runStep('codebuddy', ['plugin', 'uninstall', PLUGIN_ID], env);
+    const listAfter = runStep('codebuddy', ['plugin', 'list', '--json'], env);
+    if (listPlugins(listAfter).some((item) => item.id === PLUGIN_ID)) {
+      throw new Error(
+        [
+          `${PLUGIN_ID} is still listed after uninstall`,
+          `uninstall output:\n${uninstallOut.trim()}`,
+          `plugin list --json:\n${listAfter.trim()}`,
+          `plugins/installed_plugins.json:\n${readIfExists(path.join(host, 'plugins', 'installed_plugins.json'))}`,
+          `settings.json:\n${readIfExists(settingsFile)}`,
+          `plugin cache versions: ${listIfExists(path.join(host, 'plugins', 'cache', 'codebuddy-hud', 'terminal-hud'))}`,
+        ].join('\n\n'),
+      );
+    }
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
