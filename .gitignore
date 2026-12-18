@@ -78,6 +78,7 @@ vite.config.*.timestamp-*
 .qwen/skills/
 .zcode/skills/
 .claude/settings.local.json
+.codebuddy/settings.local.json
 CLAUDE.local.md
 AGENTS.local.md
 .workbuddy/memory/
